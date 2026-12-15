@@ -61,6 +61,11 @@ topics.decimal={title:"Konversi Desimal ke Biner",type:"07 / DECREASE AND CONQUE
 topics.power={title:"Perpangkatan",type:"08 / DECREASE AND CONQUER",intro:"Menghitung a pangkat n dengan mengurangi eksponen secara bertahap hingga mencapai kasus dasar.",definition:"Untuk n > 0, aⁿ = a × aⁿ⁻¹. Kasus dasarnya adalah a⁰ = 1. Ini merupakan Decrease by One karena eksponen berkurang satu pada setiap langkah.",why:"Mengapa dipakai? Masalah berpangkat dapat diubah menjadi masalah yang sama dengan eksponen lebih kecil, sampai mencapai nilai yang langsung diketahui. Strategi ini menunjukkan pola rekursi satu sub-masalah.",example:"Menghitung 3⁴ sebagai 3 × 3³, lalu 3 × 3 × 3², hingga hasil akhirnya 81.",tradeoff:"Versi rekursif sederhana memerlukan O(n) perkalian. Teknik exponentiation by squaring dapat lebih cepat, tetapi merupakan pengembangan strategi yang berbeda.",name:"POWER · DECREASE BY ONE"};
 
 let current="merge",step=0;
+let mergeData=[8,3,5,4,7,1,6,2],minmaxData=[8,3,5,4,7,1,6,2];
+let closestPoints=[[15,20],[27,78],[38,35],[48,65],[58,24],[70,82],[82,42],[88,18]];
+let convexPoints=[[12,18],[20,72],[31,42],[40,84],[51,28],[61,65],[73,20],[83,74],[91,38],[48,53]];
+const parseNums=v=>v.split(",").map(x=>Number(x.trim())).filter(Number.isFinite);
+const parsePoints=v=>v.split(";").map(x=>x.split(",").map(Number)).filter(p=>p.length===2&&p.every(Number.isFinite));
 function btn(label,fn,primary=false){let b=document.createElement("button");b.className="btn small"+(primary?"":" ghost");b.textContent=label;b.onclick=fn;$("controls").appendChild(b)}
 function draw(content,foot,meta){$("stage").innerHTML=content;$("visualFoot").textContent=foot;$("visualMeta").textContent=meta}
 let autoTimer=null,autoFn=null,autoMax=0;
@@ -75,24 +80,46 @@ function controls(max,fn){
 function setExplain(text){$("stepExplain").textContent=text}
 function addInputs(markup,apply){$("inputTools").innerHTML=markup;const b=$("inputTools").querySelector("[data-apply]");if(b)b.onclick=()=>{stopAuto();apply()}}
 
-function renderMerge(){let levels=[[["8","3","5","4","7","1","6","2"]],[["8","3","5","4"],["7","1","6","2"]],[["8","3"],["5","4"],["7","1"],["6","2"]],[["8"],["3"],["5"],["4"],["7"],["1"],["6"],["2"]],[["3","8"],["4","5"],["1","7"],["2","6"]],[["3","4","5","8"],["1","2","6","7"]],[["1","2","3","4","5","6","7","8"]]];
-let foot=["Array awal.","DIVIDE: pecah menjadi dua bagian.","DIVIDE: bagi lagi menjadi sub-array kecil.","CONQUER: satu elemen menjadi kasus basis.","COMBINE: merge pasangan secara terurut.","COMBINE: gabungkan kelompok lebih besar.","Selesai: array terurut penuh."][step];draw(`<div class="split-tree">${levels[step].map(g=>`<div class="split-level"><div class="group ${step>=4?"merge":""}">${g.map(x=>`<span>${x}</span>`).join("")}</div></div>`).join("")}</div>`,foot,`STEP ${step+1}/7`);controls(7,renderMerge);$("status").textContent=step<4?"Masalah dipecah menjadi sub-array yang lebih kecil.":step<6?"Hasil bagian kecil digabungkan kembali secara terurut.":"Hasil akhir: 1 2 3 4 5 6 7 8."}
-function renderMinmax(){let groups=[[[8,3,5,4,7,1,6,2]],[[8,3,5,4],[7,1,6,2]],[[8,3],[5,4],[7,1],[6,2]],[[3,8],[4,5],[1,7],[2,6]],[[3,4,1,2],[5,8,6,7]],[[1,2,3,4,5,6,7,8]]];let foot=["Array awal.","DIVIDE: pisahkan array menjadi kiri dan kanan.","DIVIDE: tiap bagian dibagi lagi.","CONQUER: tiap pasangan menghasilkan min dan maks.","COMBINE: bandingkan min kiri/kanan dan maks kiri/kanan.","Hasil akhir: minimum 1 dan maksimum 8."][step];draw(`<div style="width:100%;display:grid;gap:18px"><div class="split-tree">${groups[step].map(g=>`<div class="split-level"><div class="group ${step>=3?"merge":""}">${g.map(x=>`<span>${x}</span>`).join("")}</div></div>`).join("")}</div>${step===5?'<div class="metric"><div><b>1</b><small>MINIMUM</small></div><div><b>8</b><small>MAKSIMUM</small></div></div>':""}</div>`,foot,`STEP ${step+1}/6`);controls(6,renderMinmax);$("status").textContent="Setiap bagian menghasilkan sepasang nilai: min dan maks."}
-const pts=[[15,20],[27,78],[38,35],[48,65],[58,24],[70,82],[82,42],[88,18]];
-function renderClosest(){let foot=["Tentukan titik-titik pada bidang 2-D.","DIVIDE: pisahkan titik berdasarkan koordinat X.","CONQUER: cari pasangan terdekat di masing-masing sisi.","COMBINE: periksa pasangan yang melintasi garis batas."][step];draw(`<div class="plane">${pts.map((p,i)=>`<i class="point ${step>=2&&[2,4].includes(i)?"best":""}" style="left:${p[0]}%;bottom:${p[1]}%"></i><span class="point-label" style="left:${p[0]}%;bottom:${p[1]}%">P${i+1}</span>`).join("")}</div>`,foot,`STEP ${step+1}/4`);controls(4,renderClosest);$("status").textContent=step===3?"Pasangan lintas batas tidak boleh terlewat saat combine.":"Amati pembagian titik dan proses pencarian pada tiap bagian."}
+function renderMerge(){
+ let levels=[],cur=[mergeData.slice()];while(cur.some(g=>g.length>1)){levels.push(cur);let next=[];for(const g of cur){if(g.length<=1)next.push(g);else{let m=Math.ceil(g.length/2);next.push(g.slice(0,m),g.slice(m))}}cur=next}levels.push(cur);
+ let sorted=mergeData.slice().sort((a,b)=>a-b),total=levels.length+1,groups=step<levels.length?levels[step]:[sorted];
+ draw(`<div class="split-tree">${groups.map(g=>`<div class="split-level"><div class="group ${step>=levels.length?"merge":""}">${g.map(x=>`<span>${x}</span>`).join("")}</div></div>`).join("")}</div>`,step===0?"Array input dari pengguna.":step<levels.length?"DIVIDE: pecah menjadi sub-array lebih kecil.":"COMBINE: gabungkan menjadi urutan menaik.",`STEP ${step+1}/${total}`);
+ controls(total,renderMerge);setExplain("WHY: setiap level memproses total n elemen dan kedalaman pembagian sekitar log₂(n), sehingga Merge Sort berjalan O(n log n).");$("status").textContent=step===total-1?`Hasil akhir: ${sorted.join(", ")}.`:"Amati sub-array yang semakin kecil.";
+}
+function renderMinmax(){
+ let levels=[],cur=[minmaxData.slice()];while(cur.some(g=>g.length>2)){levels.push(cur);let next=[];for(const g of cur){if(g.length<=2)next.push(g);else{let m=Math.ceil(g.length/2);next.push(g.slice(0,m),g.slice(m))}}cur=next}levels.push(cur);
+ let total=levels.length+1,groups=step<levels.length?levels[step]:[minmaxData],mn=Math.min(...minmaxData),mx=Math.max(...minmaxData);
+ draw(`<div style="width:100%;display:grid;gap:16px"><div class="split-tree">${groups.map(g=>`<div class="split-level"><div class="group">${g.map(x=>`<span>${x}</span>`).join("")}</div></div>`).join("")}</div>${step===total-1?`<div class="metric-row"><div class="metric"><b>${mn}</b><small>MINIMUM</small></div><div class="metric"><b>${mx}</b><small>MAKSIMUM</small></div></div>`:""}</div>`,step===total-1?"Hasil akhir: minimum dan maksimum seluruh data.":"Bagi kelompok dan temukan kandidat min/maks lokal.",`STEP ${step+1}/${total}`);
+ controls(total,renderMinmax);setExplain("WHY: setiap bagian mengembalikan minimum dan maksimum lokal. Hasil akhir diperoleh dengan membandingkan pasangan nilai tersebut.");$("status").textContent=step===total-1?`Minimum = ${mn}; maksimum = ${mx}.`:"Perhatikan pembagian data menjadi kelompok.";
+}
+function renderClosest(){
+ const pts=closestPoints;let best={d:Infinity,a:0,b:1};for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){let d=Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1]);if(d<best.d)best={d,a:i,b:j}}
+ let sorted=pts.slice().sort((a,b)=>a[0]-b[0]),midX=sorted[Math.floor(sorted.length/2)][0];
+ let line=step>=3?`<line x1="${pts[best.a][0]*4.1}" y1="${220-pts[best.a][1]*2.1}" x2="${pts[best.b][0]*4.1}" y2="${220-pts[best.b][1]*2.1}" stroke="#8bd5ae" stroke-width="2.5"/>`:"";
+ let svg=`<svg viewBox="0 0 410 220" width="100%" style="max-width:480px"><defs><pattern id="gridcp" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#33465f" stroke-width=".7"/></pattern></defs><rect width="410" height="220" fill="url(#gridcp)"/>${step>=2?`<line x1="${midX*4.1}" y1="0" x2="${midX*4.1}" y2="220" stroke="#76a9ff" stroke-dasharray="4 4"/>`:""}${line}${(step===0?[]:pts).map((p,i)=>`<circle cx="${p[0]*4.1}" cy="${220-p[1]*2.1}" r="5" fill="${step>=3&&[best.a,best.b].includes(i)?"#8bd5ae":"#ffad70"}"/><text x="${p[0]*4.1+7}" y="${220-p[1]*2.1-7}" fill="#c6d7ea" font-size="9">P${i+1}</text>`).join("")}</svg>`;
+ let feet=["Titik input pengguna disiapkan.","DIVIDE: urutkan titik berdasarkan X dan bagi menjadi dua area.","CONQUER: cari kandidat pasangan terdekat pada masing-masing sisi.","COMBINE: periksa pasangan lintas batas dan tampilkan pasangan terdekat."];
+ draw(`<div style="width:100%;display:grid;gap:12px;justify-items:center">${svg}${step===3?`<div class="metric-row"><div class="metric"><b>P${best.a+1} — P${best.b+1}</b><small>PASANGAN TERDEKAT</small></div><div class="metric"><b>${best.d.toFixed(2)}</b><small>JARAK EUCLIDEAN</small></div></div>`:""}</div>`,feet[step],`STEP ${step+1}/4`);
+ controls(4,renderClosest);setExplain("WHY: pasangan terdekat bisa berada pada sisi yang sama atau melintasi garis pembagi. Tahap combine harus memeriksa kandidat lintas batas.");$("status").textContent=step===3?`Pasangan terdekat: P${best.a+1} dan P${best.b+1}.`:"Amati pembagian titik.";
+}
 function renderBinary(){let a=[3,7,11,14,18,21,26,31,35,42,48],target=window.binaryTarget??26;let l=0,h=a.length-1,states=[];while(l<=h){let m=Math.floor((l+h)/2);states.push({l,h,m,found:a[m]===target});if(a[m]===target)break;if(a[m]<target)l=m+1;else h=m-1}let state=states[Math.min(step,states.length-1)]||{l:0,h:-1,m:-1,found:false};let foot=state.found?`Target ${target} ditemukan pada index ${state.m}.`:state.l>state.h?`Target ${target} tidak ditemukan.`:`Bandingkan target ${target} dengan nilai tengah ${a[state.m]}.`;draw(`<div style="width:100%;display:grid;gap:18px"><div class="binary-list">${a.map((v,i)=>`<span class="binary-cell ${i<state.l||i>state.h?"out":i===state.m?"mid":""}">${v}</span>`).join("")}</div><div class="metric"><div><b>${state.l}</b><small>LOW</small></div><div><b>${state.m}</b><small>MID</small></div><div><b>${state.h}</b><small>HIGH</small></div></div></div>`,foot,`STEP ${Math.min(step+1,states.length)}/${states.length}`);controls(states.length,renderBinary);setExplain("WHY: karena array terurut, satu perbandingan dapat menyingkirkan separuh kandidat.");$("status").textContent=`Target ${target}. Binary Search membutuhkan data terurut.`}
 const rows=[["80 ÷ 12","sisa 8"],["12 ÷ 8","sisa 4"],["8 ÷ 4","sisa 0"],["gcd(4, 0)","FPB = 4"]];
 function renderEuclid(){let activeRows=window.gcdRows||rows;draw(`<div class="euclid-chain">${activeRows.slice(0,step+1).map(r=>`<div class="euclid-step"><span>${r[0]}</span><strong>${r[1]}</strong></div>`).join("")}</div>`,step===activeRows.length-1?"Sisa sudah 0. FPB ditemukan.":"Setiap langkah: gcd(m,n) = gcd(n,m mod n).",`STEP ${step+1}/${activeRows.length}`);controls(activeRows.length,renderEuclid);setExplain("WHY: pasangan baru mempertahankan FPB yang sama, tetapi bilangan kedua menjadi sisa yang lebih kecil.");$("status").textContent="Algoritma berhenti saat sisa pembagian bernilai 0."}
 
-function renderConvex(){
- const pts=[[12,18],[20,72],[31,42],[40,84],[51,28],[61,65],[73,20],[83,74],[91,38],[48,53]];
- const hull=[[20,72],[40,84],[83,74],[91,38],[73,20],[12,18]];
- let shown=step===0?[]:step===1?pts.slice(0,5):step===2?pts:hull;
- const polygon=step>=3?`<polygon points="${hull.map(p=>`${p[0]*4.1},${220-p[1]*2.1}`).join(" ")}" fill="#8bd5ae22" stroke="#8bd5ae" stroke-width="2"/>`:"";
- const svg=`<svg viewBox="0 0 410 220" width="100%" style="max-width:480px"><defs><pattern id="gridx" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#33465f" stroke-width=".7"/></pattern></defs><rect width="410" height="220" fill="url(#gridx)"/>${polygon}${shown.map((p,i)=>`<circle cx="${p[0]*4.1}" cy="${220-p[1]*2.1}" r="5" fill="${step>=3&&hull.some(h=>h[0]===p[0]&&h[1]===p[1])?"#8bd5ae":"#ffad70"}"/><text x="${p[0]*4.1+7}" y="${220-p[1]*2.1-7}" fill="#c6d6ec" font-size="9">P${pts.indexOf(p)+1}</text>`).join("")}</svg>`;
- const feet=["Bidang koordinat berisi sekumpulan titik.","DIVIDE: titik dipisahkan menjadi kelompok kiri dan kanan.","CONQUER: bentuk batas luar dari masing-masing kelompok.","COMBINE: gabungkan batas menjadi hull yang mencakup semua titik."];
- draw(svg,feet[step],`STEP ${step+1}/4`);controls(4,renderConvex);setExplain("WHY: yang dicari adalah batas cembung terluar, bukan semua garis yang menghubungkan titik.");$("status").textContent=step===3?"Hull akhir membungkus seluruh titik yang diberikan.":"Amati bagaimana kumpulan titik diproses bertahap."
+function computeHull(points){
+ let a=points.map((p,i)=>({x:p[0],y:p[1],i})).sort((p,q)=>p.x-q.x||p.y-q.y);if(a.length<=1)return a;
+ const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+ let lo=[];for(const p of a){while(lo.length>=2&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p)}
+ let up=[];for(let i=a.length-1;i>=0;i--){let p=a[i];while(up.length>=2&&cross(up.at(-2),up.at(-1),p)<=0)up.pop();up.push(p)}lo.pop();up.pop();return lo.concat(up);
 }
+function renderConvex(){
+ let pts=convexPoints.map((p,i)=>({x:p[0],y:p[1],i})),hull=computeHull(convexPoints);
+ let polygon=step>=3&&hull.length>=3?`<polygon points="${hull.map(p=>`${p.x*4.1},${220-p.y*2.1}`).join(" ")}" fill="#8bd5ae22" stroke="#8bd5ae" stroke-width="2"/>`:"";
+ let svg=`<svg viewBox="0 0 410 220" width="100%" style="max-width:480px"><defs><pattern id="gridh" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#33465f" stroke-width=".7"/></pattern></defs><rect width="410" height="220" fill="url(#gridh)"/>${polygon}${(step===0?[]:pts).map(p=>`<circle cx="${p.x*4.1}" cy="${220-p.y*2.1}" r="5" fill="${step>=3&&hull.some(h=>h.i===p.i)?"#8bd5ae":"#ffad70"}"/><text x="${p.x*4.1+7}" y="${220-p.y*2.1-7}" fill="#c6d7ea" font-size="9">P${p.i+1}</text>`).join("")}</svg>`;
+ let feet=["Titik input ditampilkan pada bidang koordinat.","DIVIDE: titik dipisah untuk membangun batas dari bagian-bagian.","CONQUER: bentuk convex hull lokal.","COMBINE: susun batas luar yang mencakup semua titik."];
+ draw(`<div style="width:100%;display:grid;gap:12px;justify-items:center">${svg}${step===3?`<div class="metric"><b>${hull.length}</b><small>TITIK PADA HULL</small></div>`:""}</div>`,feet[step],`STEP ${step+1}/4`);
+ controls(4,renderConvex);setExplain("WHY: convex hull adalah batas cembung terkecil yang mencakup semua titik; titik di bagian dalam bukan vertex batas.");$("status").textContent=step===3?`Convex hull terdiri dari ${hull.length} titik batas.`:"Amati titik yang membentuk batas terluar.";
+}
+
 let decimalN=25;
 function renderDecimal(){
  let n=decimalN,rows=[];while(n>0){rows.push({n,q:Math.floor(n/2),r:n%2});n=Math.floor(n/2)}
@@ -109,21 +136,24 @@ function renderPower(){
 }
 function setCustomInputs(){
  $("inputTools").innerHTML="";
- if(current==="binary"){
-  $("inputTools").innerHTML='<label>Target <input id="targetInput" type="number" value="26" min="0"></label><button class="btn small ghost" data-apply>Gunakan target</button>';
-  $("inputTools").querySelector("[data-apply]").onclick=()=>{let v=Number($("targetInput").value);if(!Number.isFinite(v)||v<0)return;window.binaryTarget=v;step=0;renderBinary()};
+ const apply=(markup,fn)=>{$("inputTools").innerHTML=markup;$("inputTools").querySelector("[data-apply]").onclick=()=>{stopAuto();let ok=fn();if(ok!==false){step=0;renderCurrentTopic()}}};
+ if(current==="merge"||current==="minmax"){
+  let v=(current==="merge"?mergeData:minmaxData).join(",");
+  apply(`<label>Data angka <input id="arrayInput" style="width:220px" value="${v}"></label><button class="btn small ghost" data-apply>Terapkan data</button><span class="input-hint">Masukkan 2–12 angka, pisahkan dengan koma.</span>`,()=>{let a=parseNums($("arrayInput").value);if(a.length<2||a.length>12){$("status").textContent="Masukkan 2–12 angka yang valid.";return false}if(current==="merge")mergeData=a;else minmaxData=a;return true});
+ }else if(current==="closest"||current==="convex"){
+  let v=(current==="closest"?closestPoints:convexPoints).map(p=>p.join(",")).join(";");
+  apply(`<label>Titik X,Y <input id="pointsInput" style="width:min(390px,75vw)" value="${v}"></label><button class="btn small ghost" data-apply>Terapkan titik</button><span class="input-hint">Pisahkan titik dengan ; contoh: 10,20;35,60;70,15. Gunakan 3–12 titik, koordinat 0–100.</span>`,()=>{let p=parsePoints($("pointsInput").value);if(p.length<3||p.length>12||p.some(q=>q.some(v=>v<0||v>100))){$("status").textContent="Masukkan 3–12 titik dengan koordinat 0–100.";return false}if(current==="closest")closestPoints=p;else convexPoints=p;return true});
+ }else if(current==="binary"){
+  apply('<label>Target <input id="targetInput" type="number" value="26" min="0"></label><button class="btn small ghost" data-apply>Gunakan target</button>',()=>{let v=Number($("targetInput").value);if(!Number.isFinite(v)||v<0)return false;window.binaryTarget=v;return true});
  }else if(current==="euclid"){
-  $("inputTools").innerHTML='<label>Bilangan A <input id="gcdA" type="number" value="80" min="1"></label><label>Bilangan B <input id="gcdB" type="number" value="12" min="1"></label><button class="btn small ghost" data-apply>Hitung ulang</button>';
-  $("inputTools").querySelector("[data-apply]").onclick=()=>{let a=Math.floor(Number($("gcdA").value)),b=Math.floor(Number($("gcdB").value));if(a<1||b<1)return;window.gcdRows=[];while(b){window.gcdRows.push([`${a} ÷ ${b}`,`sisa ${a%b}`]);[a,b]=[b,a%b]}window.gcdRows.push([`gcd(${a}, 0)`,`FPB = ${a}`]);step=0;renderEuclid()};
+  apply('<label>Bilangan A <input id="gcdA" type="number" value="80" min="1"></label><label>Bilangan B <input id="gcdB" type="number" value="12" min="1"></label><button class="btn small ghost" data-apply>Hitung ulang</button>',()=>{let a=Math.floor(Number($("gcdA").value)),b=Math.floor(Number($("gcdB").value));if(a<1||b<1||a>1000000||b>1000000)return false;window.gcdRows=[];while(b){window.gcdRows.push([`${a} ÷ ${b}`,`sisa ${a%b}`]);[a,b]=[b,a%b]}window.gcdRows.push([`gcd(${a}, 0)`,`FPB = ${a}`]);return true});
  }else if(current==="decimal"){
-  $("inputTools").innerHTML='<label>Bilangan desimal <input id="decimalInput" type="number" value="25" min="1" max="4095"></label><button class="btn small ghost" data-apply>Konversi</button>';
-  $("inputTools").querySelector("[data-apply]").onclick=()=>{let v=Math.floor(Number($("decimalInput").value));if(v<1||v>4095)return;decimalN=v;step=0;renderDecimal()};
+  apply('<label>Bilangan desimal <input id="decimalInput" type="number" value="25" min="1" max="4095"></label><button class="btn small ghost" data-apply>Konversi</button>',()=>{let v=Math.floor(Number($("decimalInput").value));if(v<1||v>4095)return false;decimalN=v;return true});
  }else if(current==="power"){
-  $("inputTools").innerHTML='<label>Basis <input id="baseInput" type="number" value="3" min="0" max="9"></label><label>Eksponen <input id="expInput" type="number" value="4" min="0" max="8"></label><button class="btn small ghost" data-apply>Hitung ulang</button>';
-  $("inputTools").querySelector("[data-apply]").onclick=()=>{powerBase=Math.floor(Number($("baseInput").value));powerN=Math.floor(Number($("expInput").value));if(powerBase<0||powerBase>9||powerN<0||powerN>8)return;step=0;renderPower()};
+  apply('<label>Basis <input id="baseInput" type="number" value="3" min="0" max="9"></label><label>Eksponen <input id="expInput" type="number" value="4" min="0" max="8"></label><button class="btn small ghost" data-apply>Hitung ulang</button>',()=>{powerBase=Math.floor(Number($("baseInput").value));powerN=Math.floor(Number($("expInput").value));if(powerBase<0||powerBase>9||powerN<0||powerN>8)return false;return true});
  }
 }
-
+function renderCurrentTopic(){({merge:renderMerge,minmax:renderMinmax,closest:renderClosest,binary:renderBinary,euclid:renderEuclid,convex:renderConvex,decimal:renderDecimal,power:renderPower})[current]()}
 function openTopic(key){current=key;step=0;let t=topics[key];$("lesson").classList.add("open");$("lessonTitle").textContent=t.title;$("lessonType").textContent=t.type;$("lessonIntro").textContent=t.intro;$("definition").textContent=t.definition;$("why").textContent=t.why;$("example").textContent=t.example;$("tradeoff").textContent=t.tradeoff;$("visualName").textContent=t.name;document.querySelectorAll(".topic").forEach(x=>x.classList.toggle("active",x.dataset.topic===key));stopAuto();({merge:renderMerge,minmax:renderMinmax,closest:renderClosest,binary:renderBinary,euclid:renderEuclid,convex:renderConvex,decimal:renderDecimal,power:renderPower})[key]();setCustomInputs();requestAnimationFrame(()=>$("lesson").scrollIntoView({behavior:"smooth",block:"start"}))}
 document.querySelectorAll(".topic").forEach(x=>x.addEventListener("click",()=>openTopic(x.dataset.topic)));$("closeLesson").onclick=()=>{stopAuto();$("lesson").classList.remove("presentation");$("lesson").classList.remove("open");$("materi").scrollIntoView({behavior:"smooth"})};
 $("presentBtn").onclick=()=>{const el=$("lesson");el.classList.toggle("presentation");$("presentBtn").textContent=el.classList.contains("presentation")?"⤢ Keluar presentasi":"⛶ Mode presentasi"};
